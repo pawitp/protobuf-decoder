@@ -50,7 +50,7 @@ function ProtobufFixed32Part(props) {
   ));
 }
 
-function ProtobufLenDelimPart(props) {
+export function ProtobufLenDelimPart(props) {
   const { choice } = props;
 
   return choice.type === "protobuf" ? (
@@ -60,7 +60,7 @@ function ProtobufLenDelimPart(props) {
   );
 }
 
-function getProtobufPart(part) {
+export function getProtobufPart(part) {
   switch (part.type) {
     case TYPES.VARINT:
       return <ProtobufVarintPart value={part.value} />;
