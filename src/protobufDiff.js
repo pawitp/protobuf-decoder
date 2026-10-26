@@ -7,7 +7,7 @@ function allEqual(values) {
 
 function toCell(part) {
   const decoded =
-    part.type === TYPES.LENDELIM ? decodeLenDelim(part.value) : null;
+    part.type === TYPES.LENDELIM ? decodeLenDelim(part.value)[0] : null;
   return { part, decoded };
 }
 
