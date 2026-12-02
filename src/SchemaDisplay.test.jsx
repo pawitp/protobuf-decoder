@@ -58,11 +58,11 @@ describe("decoding with a .proto file", () => {
   it("shows an error for a broken proto and still decodes without it", () => {
     render(<App />);
     openSchema();
-    pasteProto("message {");
+    pasteProto("message A {");
     decode(HEX);
 
     expect(screen.getByTestId("proto-error").textContent).toMatch(
-      /Cannot read the .proto file/
+      /Cannot read the .proto file: unexpected end/
     );
     expect(screen.queryByText("Name")).toBeNull();
     expect(screen.getByText("Akkiyampatty")).toBeTruthy();

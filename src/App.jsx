@@ -23,7 +23,9 @@ function readSchema(text) {
   try {
     return { messages: parseSchema(text) };
   } catch (err) {
-    return { messages: {}, error: err.message };
+    // protobufjs reports the end of the file as token 'null'
+    const error = err.message.replace("illegal token 'null'", "unexpected end");
+    return { messages: {}, error };
   }
 }
 
