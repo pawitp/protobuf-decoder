@@ -1,6 +1,7 @@
 import JSBI from "jsbi";
 import { bufferLeToBeHex, bufferToPrettyHex } from "./hexUtils";
 import { interpretAsSignedType, interpretAsTwosComplement } from "./intUtils";
+import { decodeProto } from "./protobufDecoder";
 
 export function decodeFixed32(value) {
   const floatValue = value.readFloatLE(0);
@@ -68,4 +69,28 @@ export function decodeStringOrBytes(value) {
   } catch (e) {
     return { type: "bytes", value: bufferToPrettyHex(value) };
   }
+}
+
+// Every valid way to read a length-delimited field, best guess first.
+export function decodeLenDelim(value) {
+  if (!value.length) {
+    return [decodeStringOrBytes(value)];
+  }
+
+  const choices = [];
+
+  // TODO: Support repeated field
+  const message = decodeProto(value);
+  if (message.leftOver.length === 0) {
+    choices.push({ type: "protobuf", value: message });
+  }
+
+  const text = decodeStringOrBytes(value);
+  choices.push(text);
+
+  if (text.type !== "bytes") {
+    choices.push({ type: "bytes", value: bufferToPrettyHex(value) });
+  }
+
+  return choices;
 }

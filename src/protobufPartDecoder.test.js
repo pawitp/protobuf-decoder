@@ -2,7 +2,8 @@ import {
   decodeFixed32,
   decodeFixed64,
   decodeVarintParts,
-  decodeStringOrBytes
+  decodeStringOrBytes,
+  decodeLenDelim
 } from "./protobufPartDecoder";
 import { parseInput } from "./hexUtils";
 
@@ -103,5 +104,35 @@ describe("decodeStringOrBytes", () => {
     const result = decodeStringOrBytes(empty);
     expect(result.value).toEqual("");
     expect(result.type).toEqual("string|bytes");
+  });
+});
+
+describe("decodeLenDelim", () => {
+  const typesOf = hex => decodeLenDelim(parseInput(hex)).map(c => c.type);
+
+  it("offers message, string and bytes when all are valid", () => {
+    // "Mohan" is also field 9, fixed32
+    expect(typesOf("4d6f68616e")).toEqual(["protobuf", "string", "bytes"]);
+  });
+
+  it("offers string and bytes when it is not a valid message", () => {
+    // "Hi Mohan"
+    const choices = decodeLenDelim(parseInput("4869204d6f68616e"));
+    expect(choices).toEqual([
+      { type: "string", value: "Hi Mohan" },
+      { type: "bytes", value: "48 69 20 4d 6f 68 61 6e" }
+    ]);
+  });
+
+  it("offers message and bytes when it is not valid text", () => {
+    expect(typesOf("08ff01")).toEqual(["protobuf", "bytes"]);
+  });
+
+  it("offers only bytes when nothing else is valid", () => {
+    expect(typesOf("ffff")).toEqual(["bytes"]);
+  });
+
+  it("has a single choice for an empty field", () => {
+    expect(typesOf("")).toEqual(["string|bytes"]);
   });
 });

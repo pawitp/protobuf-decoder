@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Table } from "semantic-ui-react";
-import { decodeProto, TYPES, typeToString } from "./protobufDecoder";
+import { TYPES, typeToString } from "./protobufDecoder";
 import {
   decodeFixed32,
   decodeFixed64,
-  decodeStringOrBytes,
+  decodeLenDelim,
   decodeVarintParts
 } from "./protobufPartDecoder";
 import ProtobufDisplay from "./ProtobufDisplay";
@@ -50,41 +50,81 @@ function ProtobufFixed32Part(props) {
   ));
 }
 
+function ProtobufLenDelimPart(props) {
+  const { choice } = props;
+
+  return choice.type === "protobuf" ? (
+    <ProtobufDisplay value={choice.value} />
+  ) : (
+    <ProtobufStringOrBytesPart value={choice} />
+  );
+}
+
 function getProtobufPart(part) {
   switch (part.type) {
     case TYPES.VARINT:
-      return [<ProtobufVarintPart value={part.value} />];
-    case TYPES.LENDELIM:
-      // TODO: Support repeated field
-      let decoded = decodeProto(part.value);
-      if (part.value.length > 0 && decoded.leftOver.length === 0) {
-        return [<ProtobufDisplay value={decoded} />, "protobuf"];
-      } else {
-        decoded = decodeStringOrBytes(part.value);
-        return [<ProtobufStringOrBytesPart value={decoded} />, decoded.type];
-      }
+      return <ProtobufVarintPart value={part.value} />;
     case TYPES.FIXED64:
-      return [<ProtobufFixed64Part value={part.value} />];
+      return <ProtobufFixed64Part value={part.value} />;
     case TYPES.FIXED32:
-      return [<ProtobufFixed32Part value={part.value} />];
+      return <ProtobufFixed32Part value={part.value} />;
     case TYPES.MSG_LEN_DELIMITER:
-      return ["Message length: " + part.value + " bytes"];
+      return "Message length: " + part.value + " bytes";
     default:
-      return ["Unknown type"];
+      return "Unknown type";
   }
+}
+
+function TypeSelect(props) {
+  const { fieldNumber, choices, value, onChange } = props;
+
+  return (
+    <select
+      aria-label={"Type of field " + fieldNumber}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+    >
+      {choices.map(c => (
+        <option key={c.type} value={c.type}>
+          {c.type}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 function ProtobufPart(props) {
   const { part } = props;
+  const [selectedType, setSelectedType] = useState(null);
 
-  const [contents, subType] = getProtobufPart(part);
-  const stringType = typeToString(part.type, subType);
+  let contents;
+  let type;
+  if (part.type === TYPES.LENDELIM) {
+    const choices = decodeLenDelim(part.value);
+    const choice = choices.find(c => c.type === selectedType) || choices[0];
+
+    contents = <ProtobufLenDelimPart choice={choice} />;
+    type =
+      choices.length > 1 ? (
+        <TypeSelect
+          fieldNumber={part.index}
+          choices={choices}
+          value={choice.type}
+          onChange={setSelectedType}
+        />
+      ) : (
+        typeToString(part.type, choice.type)
+      );
+  } else {
+    contents = getProtobufPart(part);
+    type = typeToString(part.type);
+  }
 
   return (
     <Table.Row>
       <Table.Cell>{part.byteRange.join("-")}</Table.Cell>
       <Table.Cell>{part.index}</Table.Cell>
-      <Table.Cell>{stringType}</Table.Cell>
+      <Table.Cell>{type}</Table.Cell>
       <Table.Cell>{contents}</Table.Cell>
     </Table.Row>
   );
