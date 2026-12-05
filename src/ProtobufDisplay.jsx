@@ -4,7 +4,7 @@ import { Table } from "semantic-ui-react";
 import { bufferToPrettyHex } from "./hexUtils";
 import { TYPES } from "./protobufDecoder";
 
-function splitDelimitedPartsInMessages(parts) {
+export function splitDelimitedPartsInMessages(parts) {
   var messages = [];
   var currentMessage = [];
   for (var i = 0; i < parts.length; i++) {
