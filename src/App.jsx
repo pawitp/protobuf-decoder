@@ -17,6 +17,7 @@ function App() {
   const [hex, setHex] = useState("");
   const [parseDelimited, setParseDelimited] = useState(false);
   const [hexBuffer, setHexBuffer] = useState("");
+  const [decodeCount, setDecodeCount] = useState(0);
 
   const onHexChanged = e => {
     setHex(e.target.value);
@@ -30,6 +31,9 @@ function App() {
 
     // Set to hexBuffer which will be sent to render
     setHexBuffer(buffer);
+
+    // Start the new result fresh, without types chosen for the previous one
+    setDecodeCount(decodeCount + 1);
   };
 
   const fileChange = async e => {
@@ -43,7 +47,10 @@ function App() {
   const result = hexBuffer ? (
     <Fragment>
       <Header as="h2">Result</Header>
-      <ProtobufDisplay value={decodeProto(hexBuffer, parseDelimited)} />
+      <ProtobufDisplay
+        key={`${decodeCount}-${parseDelimited}`}
+        value={decodeProto(hexBuffer, parseDelimited)}
+      />
     </Fragment>
   ) : null;
 
