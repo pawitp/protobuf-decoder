@@ -11,9 +11,11 @@ import {
 import { parseInput, bufferToPrettyHex } from "./hexUtils";
 import "./App.css";
 import ProtobufDisplay from "./ProtobufDisplay";
+import ProtobufDiffDisplay from "./ProtobufDiffDisplay";
 import SchemaDisplay from "./SchemaDisplay";
 import SchemaInput from "./SchemaInput";
 import { decodeProto } from "./protobufDecoder";
+import { diffProtos } from "./protobufDiff";
 import { parseSchema } from "./protoSchema";
 
 function readSchema(text) {
@@ -34,6 +36,9 @@ function App() {
   const [parseDelimited, setParseDelimited] = useState(false);
   const [hexBuffer, setHexBuffer] = useState("");
   const [decodeCount, setDecodeCount] = useState(0);
+  const [diffMode, setDiffMode] = useState(false);
+  const [hexB, setHexB] = useState("");
+  const [hexBufferB, setHexBufferB] = useState(null);
   const [useSchema, setUseSchema] = useState(false);
   const [protoText, setProtoText] = useState("");
   const [selectedMessage, setSelectedMessage] = useState("");
@@ -58,20 +63,38 @@ function App() {
     // Set to hexBuffer which will be sent to render
     setHexBuffer(buffer);
 
+    // In diff mode, also decode the second input to compare it with the first
+    if (diffMode && hexB.trim()) {
+      const bufferB = parseInput(hexB);
+      setHexB(bufferToPrettyHex(bufferB));
+      setHexBufferB(bufferB);
+    } else {
+      setHexBufferB(null);
+    }
+
     // Start the new result fresh, without types chosen for the previous one
     setDecodeCount(decodeCount + 1);
   };
 
-  const fileChange = async e => {
+  const fileChange = setter => async e => {
     const file = (e.target.files || [])[0];
     if (file) {
       const b = new Uint8Array(await file.arrayBuffer());
-      setHex(bufferToPrettyHex(b));
+      setter(bufferToPrettyHex(b));
     }
   };
 
-  const decoded = hexBuffer ? decodeProto(hexBuffer, parseDelimited) : null;
-  const result = decoded ? (
+  const showDiff = diffMode && hexBuffer && hexBufferB;
+  const decoded =
+    hexBuffer && !showDiff ? decodeProto(hexBuffer, parseDelimited) : null;
+  const result = showDiff ? (
+    <Fragment>
+      <Header as="h2">Diff</Header>
+      <ProtobufDiffDisplay
+        value={diffProtos([hexBuffer, hexBufferB], parseDelimited)}
+      />
+    </Fragment>
+  ) : decoded ? (
     <Fragment>
       <Header as="h2">Result</Header>
       {messageType ? (
@@ -110,7 +133,7 @@ function App() {
               id: 'file-input-button',
               hidden: true
             }}
-            onChange={fileChange}
+            onChange={fileChange(setHex)}
             type='file'
           />
         </Form.Group>
@@ -124,6 +147,37 @@ function App() {
             checked={parseDelimited}
           />
         </Form.Group>
+        <Form.Group>
+          <Checkbox
+            label="compare with a second message"
+            data-testid="diff-mode-checkbox"
+            onChange={(evt, data) => setDiffMode(data.checked)}
+            checked={diffMode}
+          />
+        </Form.Group>
+        {diffMode ? (
+          <Form.Group>
+            <TextArea
+              placeholder="Paste a second Protobuf (B) to compare with the first one (A)"
+              onChange={e => setHexB(e.target.value)}
+              value={hexB}
+              data-testid="input-hex-b"
+            />
+            <Input
+              action={{
+                icon: 'upload',
+                className: 'file-button-provider-icon',
+                onClick: () => document.querySelector('#file-input-button-b').click()
+              }}
+              input={{
+                id: 'file-input-button-b',
+                hidden: true
+              }}
+              onChange={fileChange(setHexB)}
+              type='file'
+            />
+          </Form.Group>
+        ) : null}
         <Form.Group>
           <Checkbox
             label="use a .proto file to show field names and types"
