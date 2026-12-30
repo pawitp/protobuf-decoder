@@ -1,5 +1,6 @@
 import React, { Fragment, useMemo, useState } from "react";
 import {
+  Button,
   Checkbox,
   Container,
   Divider,
@@ -12,10 +13,16 @@ import { parseInput, bufferToPrettyHex } from "./hexUtils";
 import "./App.css";
 import ProtobufDisplay from "./ProtobufDisplay";
 import ProtobufDiffDisplay from "./ProtobufDiffDisplay";
+import { SelectedTypes } from "./ProtobufPart";
 import SchemaDisplay from "./SchemaDisplay";
 import SchemaInput from "./SchemaInput";
 import { decodeProto } from "./protobufDecoder";
 import { diffProtos } from "./protobufDiff";
+import {
+  downloadJson,
+  rawResultToJson,
+  schemaResultToJson
+} from "./jsonExport";
 import { parseSchema } from "./protoSchema";
 
 function readSchema(text) {
@@ -42,6 +49,7 @@ function App() {
   const [useSchema, setUseSchema] = useState(false);
   const [protoText, setProtoText] = useState("");
   const [selectedMessage, setSelectedMessage] = useState("");
+  const [selectedTypes] = useState(() => new Map());
 
   const schema = useMemo(() => readSchema(protoText), [protoText]);
   const messageNames = Object.keys(schema.messages);
@@ -87,6 +95,14 @@ function App() {
   const showDiff = diffMode && hexBuffer && hexBufferB;
   const decoded =
     hexBuffer && !showDiff ? decodeProto(hexBuffer, parseDelimited) : null;
+  // Exports the result as shown, not edits made to the input after decoding
+  const onExport = () => {
+    const json = messageType
+      ? schemaResultToJson(decoded, messageType, hexBuffer, selectedTypes)
+      : rawResultToJson(decoded, hexBuffer, selectedTypes);
+    downloadJson(json, "protobuf-decoded.json");
+  };
+
   const result = showDiff ? (
     <Fragment>
       <Header as="h2">Diff</Header>
@@ -95,17 +111,29 @@ function App() {
       />
     </Fragment>
   ) : decoded ? (
-    <Fragment>
-      <Header as="h2">Result</Header>
+    <SelectedTypes.Provider value={selectedTypes}>
+      <Header as="h2">
+        Result
+        <Button
+          basic
+          size="small"
+          floated="right"
+          icon="download"
+          content="Export JSON"
+          onClick={onExport}
+          data-testid="export-json-button"
+        />
+      </Header>
       {messageType ? (
         <SchemaDisplay value={decoded} type={messageType} />
       ) : (
         <ProtobufDisplay
           key={`${decodeCount}-${parseDelimited}`}
           value={decoded}
+          path=""
         />
       )}
-    </Fragment>
+    </SelectedTypes.Provider>
   ) : null;
 
   return (

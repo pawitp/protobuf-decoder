@@ -25,12 +25,16 @@ export function splitDelimitedPartsInMessages(parts) {
 }
 
 function ProtobufDisplay(props) {
-  const { value } = props;
+  const { value, path } = props;
 
   const messages = splitDelimitedPartsInMessages(value.parts);
+  let partIndex = 0;
   const messageElements = messages.map((messageParts, i) => {
     return messageParts.map((part, j) => {
-      return <ProtobufPart key={`${i}-${j}`} part={part} />;
+      // Lets the JSON export find the type picked for this part
+      const partPath = path === undefined ? undefined : path + partIndex;
+      partIndex++;
+      return <ProtobufPart key={`${i}-${j}`} part={part} path={partPath} />;
     });
   });
 

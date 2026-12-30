@@ -129,7 +129,7 @@ function formatPacked(buffer, field) {
     }
     values.push(formatValue(value, field));
   }
-  return `[${values.join(", ")}]`;
+  return values;
 }
 
 function fieldsOf(type) {
@@ -179,7 +179,8 @@ function decodeFields(parts, fields) {
       wireType !== TYPES.LENDELIM
     ) {
       try {
-        return { ...row, value: formatPacked(value, field) };
+        const values = formatPacked(value, field);
+        return { ...row, value: `[${values.join(", ")}]`, values };
       } catch (err) {
         return { ...row, part, mismatch: true };
       }
