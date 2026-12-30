@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { Table } from "semantic-ui-react";
 import { TYPES, typeToString } from "./protobufDecoder";
 import {
@@ -8,6 +8,9 @@ import {
   decodeVarintParts
 } from "./protobufPartDecoder";
 import ProtobufDisplay from "./ProtobufDisplay";
+
+// The types picked in the table, by the path of the field, for the JSON export
+export const SelectedTypes = createContext(null);
 
 function ProtobufVarintPart(props) {
   const { value } = props;
@@ -51,10 +54,13 @@ function ProtobufFixed32Part(props) {
 }
 
 export function ProtobufLenDelimPart(props) {
-  const { choice } = props;
+  const { choice, path } = props;
 
   return choice.type === "protobuf" ? (
-    <ProtobufDisplay value={choice.value} />
+    <ProtobufDisplay
+      value={choice.value}
+      path={path === undefined ? undefined : path + "."}
+    />
   ) : (
     <ProtobufStringOrBytesPart value={choice} />
   );
@@ -94,8 +100,16 @@ function TypeSelect(props) {
 }
 
 function ProtobufPart(props) {
-  const { part } = props;
+  const { part, path } = props;
   const [selectedType, setSelectedType] = useState(null);
+  const selectedTypes = useContext(SelectedTypes);
+
+  useEffect(() => {
+    if (selectedTypes && path !== undefined && selectedType) {
+      selectedTypes.set(path, selectedType);
+      return () => selectedTypes.delete(path);
+    }
+  }, [selectedTypes, path, selectedType]);
 
   let contents;
   let type;
@@ -103,7 +117,7 @@ function ProtobufPart(props) {
     const choices = decodeLenDelim(part.value);
     const choice = choices.find(c => c.type === selectedType) || choices[0];
 
-    contents = <ProtobufLenDelimPart choice={choice} />;
+    contents = <ProtobufLenDelimPart choice={choice} path={path} />;
     type =
       choices.length > 1 ? (
         <TypeSelect

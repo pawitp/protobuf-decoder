@@ -23,6 +23,17 @@ Once the application started, open http://localhost:3000 on web browser.
 
 Paste Protobuf data in hex format, then press **Decode** button.
 
+### Export to JSON
+
+**Export JSON** next to the result downloads it as a `.json` file. The file is made in the browser.
+
+- `messages` is a list of messages (one per length-delimited message), each with a list of `fields` in the order they appear. A repeated field shows up once per value.
+- Each field has its `fieldNumber`, `wireType`, `byteRange` and `bytes` (hex, tag included). Byte ranges of nested fields count from the start of the parent field's value, as in the table.
+- `leftOver` holds the bytes that could not be decoded, if any.
+- Without a .proto file the type of a field is a guess, so every reading is kept in `interpretations`. For a length-delimited field, `selected` is the type shown in the table. Integers are strings so that 64-bit values stay exact. Floats are numbers, and `NaN` or `Infinity` are written as strings. Packed repeated fields cannot be told apart from other bytes, as in the table.
+- With a .proto file each field also has its `name`, `declaredType` and `value`. 64-bit integers are strings, bytes are hex and enums are written as in the table, e.g. `GREEN (1)`. Fields that are not in the .proto (`unknown`) or do not match it (`mismatch`) keep their raw readings. `matchesSchema` tells whether the bytes fit the chosen message.
+- The diff of two messages cannot be exported.
+
 ## Example Data
 
 **Input**

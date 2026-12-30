@@ -8,7 +8,12 @@ import { TYPES } from "./protobufDecoder";
 import { decodeWithSchema, hasMismatch } from "./schemaDecoder";
 
 function RawPart(props) {
-  return <ProtobufDisplay value={{ parts: [props.part], leftOver: [] }} />;
+  return (
+    <ProtobufDisplay
+      value={{ parts: [props.part], leftOver: [] }}
+      path={props.path}
+    />
+  );
 }
 
 function LeftOver(props) {
@@ -17,23 +22,23 @@ function LeftOver(props) {
   ) : null;
 }
 
-function getContents(row) {
+function getContents(row, path) {
   if (row.rows) {
     return (
       <Fragment>
-        <SchemaTable rows={row.rows} />
+        <SchemaTable rows={row.rows} path={path + "."} />
         <LeftOver value={row.leftOver} />
       </Fragment>
     );
   }
   if (row.part) {
-    return <RawPart part={row.part} />;
+    return <RawPart part={row.part} path={path + ":"} />;
   }
   return row.value;
 }
 
 function SchemaRow(props) {
-  const { row } = props;
+  const { row, path } = props;
   const isDelimiter = row.part && row.part.type === TYPES.MSG_LEN_DELIMITER;
   if (isDelimiter) {
     return (
@@ -56,7 +61,7 @@ function SchemaRow(props) {
       <Table.Cell>{row.index}</Table.Cell>
       <Table.Cell>{row.name}</Table.Cell>
       <Table.Cell>{type}</Table.Cell>
-      <Table.Cell>{getContents(row)}</Table.Cell>
+      <Table.Cell>{getContents(row, path)}</Table.Cell>
     </Table.Row>
   );
 }
@@ -75,7 +80,7 @@ function SchemaTable(props) {
       </Table.Header>
       <Table.Body>
         {props.rows.map((row, i) => (
-          <SchemaRow key={i} row={row} />
+          <SchemaRow key={i} row={row} path={props.path + i} />
         ))}
       </Table.Body>
     </Table>
@@ -98,7 +103,7 @@ function SchemaDisplay(props) {
         </Message>
       ) : null}
       {messages.map((rows, i) => (
-        <SchemaTable key={i} rows={rows} />
+        <SchemaTable key={i} rows={rows} path={`${i}/`} />
       ))}
       <LeftOver value={value.leftOver} />
     </Fragment>
