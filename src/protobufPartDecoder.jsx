@@ -71,6 +71,12 @@ export function decodeStringOrBytes(value) {
   }
 }
 
+// Text is often a valid message by accident, "email" is also field 12, fixed32.
+// A real message nearly always has a control character in it.
+function looksLikeText(text) {
+  return /^[\p{L}\p{N}][\P{Cc}\t\r\n]*$/u.test(text);
+}
+
 // Every valid way to read a length-delimited field, best guess first.
 export function decodeLenDelim(value) {
   if (!value.length) {
@@ -86,7 +92,11 @@ export function decodeLenDelim(value) {
   }
 
   const text = decodeStringOrBytes(value);
-  choices.push(text);
+  if (text.type === "string" && looksLikeText(text.value)) {
+    choices.unshift(text);
+  } else {
+    choices.push(text);
+  }
 
   if (text.type !== "bytes") {
     choices.push({ type: "bytes", value: bufferToPrettyHex(value) });

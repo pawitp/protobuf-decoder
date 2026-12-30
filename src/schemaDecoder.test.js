@@ -35,7 +35,7 @@ describe("decodeWithSchema", () => {
     const type = parseSchema(
       'syntax = "proto3"; message M { string name = 1; string place = 2; }'
     ).M;
-    // Without the proto, "Mohan" looks like an embedded message. Has a gRPC header.
+    // "Mohan" is also a valid embedded message. Has a gRPC header.
     const rows = decode(
       parseInput("00000000150a054d6f68616e120c416b6b6979616d7061747479"),
       type
