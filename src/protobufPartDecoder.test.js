@@ -109,10 +109,30 @@ describe("decodeStringOrBytes", () => {
 
 describe("decodeLenDelim", () => {
   const typesOf = hex => decodeLenDelim(parseInput(hex)).map(c => c.type);
+  const typesOfText = text => typesOf(Buffer.from(text).toString("hex"));
 
-  it("offers message, string and bytes when all are valid", () => {
+  it("offers string, message and bytes for text that is also a message", () => {
     // "Mohan" is also field 9, fixed32
-    expect(typesOf("4d6f68616e")).toEqual(["protobuf", "string", "bytes"]);
+    expect(typesOf("4d6f68616e")).toEqual(["string", "protobuf", "bytes"]);
+  });
+
+  it("guesses that readable text is a string", () => {
+    const expected = ["string", "protobuf", "bytes"];
+    expect(typesOfText("123-456-789")).toEqual(expected);
+    expect(typesOfText("email")).toEqual(expected);
+    expect(typesOfText("86")).toEqual(expected);
+    expect(typesOfText("M\u00e4rkisches Viertel")).toEqual(expected);
+    expect(typesOfText("music\tat 20:00")).toEqual(expected);
+  });
+
+  it("guesses that a message with a string in it is a message", () => {
+    const expected = ["protobuf", "string", "bytes"];
+    // Field 1 is "Hi"
+    expect(typesOf("0a024869")).toEqual(expected);
+    // Field 1 or field 5 is a text of 36 characters
+    const id = "0b87a25d-7e1c-4c0e-9a35-0d9d1f3c8f3b";
+    expect(typesOfText("\n$" + id)).toEqual(expected);
+    expect(typesOfText("*$" + id)).toEqual(expected);
   });
 
   it("offers string and bytes when it is not a valid message", () => {

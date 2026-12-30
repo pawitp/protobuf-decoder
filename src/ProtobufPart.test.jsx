@@ -10,12 +10,13 @@ function decode(hex) {
 const MOHAN = "0a054d6f68616e";
 
 describe("choosing the type of a field", () => {
-  it("keeps the current guess by default", () => {
+  it("shows text as a string by default", () => {
     render(<App />);
     decode(MOHAN);
 
-    expect(screen.getByLabelText("Type of field 1").value).toBe("protobuf");
-    expect(screen.getByText("fixed32")).toBeTruthy();
+    expect(screen.getByLabelText("Type of field 1").value).toBe("string");
+    expect(screen.getByText("Mohan")).toBeTruthy();
+    expect(screen.queryByText("fixed32")).toBeNull();
   });
 
   it("shows the field as the chosen type", () => {
@@ -23,9 +24,9 @@ describe("choosing the type of a field", () => {
     decode(MOHAN);
 
     const select = screen.getByLabelText("Type of field 1");
-    fireEvent.change(select, { target: { value: "string" } });
-    expect(screen.getByText("Mohan")).toBeTruthy();
-    expect(screen.queryByText("fixed32")).toBeNull();
+    fireEvent.change(select, { target: { value: "protobuf" } });
+    expect(screen.getByText("fixed32")).toBeTruthy();
+    expect(screen.queryByText("Mohan")).toBeNull();
 
     fireEvent.change(select, { target: { value: "bytes" } });
     expect(screen.getByText("4d 6f 68 61 6e")).toBeTruthy();
